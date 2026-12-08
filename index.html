@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хоолны цэс</title>
+<style>
+body { font-family: Arial, sans-serif; background: #fff3e6; padding: 20px; text-align: center; }
+.grid { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.card { background: white; width: 160px; padding: 16px; border-radius: 14px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
+.card span { font-size: 50px; }
+#cart { background: white; max-width: 400px; margin: 30px auto; padding: 16px; border-radius: 14px; }
+button { padding: 4px 10px; cursor: pointer; }
+
+/* баруун дээд буланд байх сагс */
+#cartIcon { position: fixed; top: 14px; right: 14px; width: 60px; height: 60px; line-height: 60px; border-radius: 50%;
+  background: white; font-size: 28px; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+#count { position: absolute; top: -4px; right: -4px; background: red; color: white; border-radius: 12px;
+  font-size: 13px; line-height: 24px; min-width: 24px; }
+
+/* нисэх emoji */
+.fly { position: fixed; font-size: 50px; transform: translate(-50%, -50%); pointer-events: none; transition: all .7s ease-in; }
+
+/* баримт */
+#receipt { position: fixed; bottom: 0; right: 20px; width: 280px; background: #fffef8; font-family: "Courier New", monospace;
+  padding: 18px; box-shadow: 0 0 20px rgba(0,0,0,.4); transform: translateY(105%); transition: transform 2.5s steps(25); }
+#receipt.show { transform: translateY(0); }
+.row { display: flex; justify-content: space-between; }
+hr { border: 1px dashed #999; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<div id="cartIcon">🛒<span id="count">0</span></div>
+<h1>🍽️ Манай хоолны цэс</h1>
+<div class="grid" id="menu"></div>
+<div id="cart"></div>
+<div id="receipt"></div>
+
+<script>
+var items = [
+  { emoji: "🍜", name: "Цуйван",      price: 9000 },
+  { emoji: "🥟", name: "Бууз",        price: 8000 },
+  { emoji: "🫓", name: "Хуушуур",     price: 3500 },
+  { emoji: "🍲", name: "Банштай шөл", price: 7500 },
+  { emoji: "🍛", name: "Тал хавтгай", price: 6000 },
+  { emoji: "🍖", name: "Шарсан мах",  price: 10000 },
+  { emoji: "🍔", name: "Бургер",      price: 7000 },
+  { emoji: "🍝", name: "Паста",       price: 13000 },
+  { emoji: "🥛", name: "Сүүтэй цай",  price: 2000 },
+  { emoji: "☕", name: "Кофе",        price: 4500 },
+  { emoji: "🥤", name: "Кола",        price: 2500 },
+  { emoji: "🍶", name: "Айраг",       price: 5000 }
+];
+var qty = items.map(function () { return 0; });
+
+// цэсийг зурах
+items.forEach(function (item, i) {
+  menu.innerHTML += '<div class="card" onclick="buy(' + i + ', this)"><span>' + item.emoji + '</span><h3>' +
+    item.name + '</h3><b>' + item.price + '₮</b></div>';
+});
+
+// emoji сагс руу ниснэ, дараа нь сагсанд нэмнэ
+function buy(i, card) {
+  var a = card.querySelector("span").getBoundingClientRect();
+  var b = cartIcon.getBoundingClientRect();
+  var fly = document.createElement("div");
+  fly.className = "fly";
+  fly.textContent = items[i].emoji;
+  fly.style.left = a.left + a.width / 2 + "px";
+  fly.style.top = a.top + a.height / 2 + "px";
+  document.body.appendChild(fly);
+
+  setTimeout(function () {
+    fly.style.left = b.left + b.width / 2 + "px";
+    fly.style.top = b.top + b.height / 2 + "px";
+    fly.style.fontSize = "20px";
+  }, 20);
+  setTimeout(function () { fly.remove(); change(i, 1); }, 750);
+}
+
+// тоог өөрчлөөд сагсыг дахин зурах
+function change(i, n) {
+  qty[i] = Math.max(0, qty[i] + n);
+  var html = "<h2>🛒 Сагс</h2>", total = 0, count = 0;
+  items.forEach(function (item, j) {
+    if (qty[j] > 0) {
+      total += item.price * qty[j];
+      count += qty[j];
+      html += '<p>' + item.emoji + ' ' + item.name + ' ' + item.price * qty[j] + '₮ ' +
+        '<button onclick="change(' + j + ', -1)">−</button> ' + qty[j] +
+        ' <button onclick="change(' + j + ', 1)">+</button></p>';
+    }
+  });
+  html += total == 0 ? "<p>Сагс хоосон байна</p>" :
+    '<h3>Нийт: ' + total + '₮</h3><button onclick="order(' + total + ')">Захиалах</button>';
+  cart.innerHTML = html;
+  document.getElementById("count").textContent = count;
+}
+
+// баримт хэвлэх
+function order(total) {
+  var html = '<center><b>🧾 БАРИМТ</b><br>' + new Date().toLocaleString() + '<br>№ ' +
+    (Math.floor(Math.random() * 90000) + 10000) + '</center><hr>';
+  items.forEach(function (item, j) {
+    if (qty[j] > 0) html += '<div class="row"><span>' + item.name + ' x' + qty[j] + '</span><span>' + item.price * qty[j] + '₮</span></div>';
+  });
+  html += '<hr><div class="row"><b>НИЙТ</b><b>' + total + '₮</b></div><hr><center>Баярлалаа! 😊</center>' +
+    '<center><button onclick="receipt.classList.remove(\'show\')">Хаах</button></center>';
+
+  receipt.style.transition = "none";      // өмнөх баримтыг шууд нууна
+  receipt.classList.remove("show");
+  receipt.innerHTML = html;
+  receipt.offsetWidth;
+  receipt.style.transition = "";
+  receipt.classList.add("show");
+
+  qty = qty.map(function () { return 0; });
+  change(0, 0);
+}
+
+change(0, 0);
+</script>
+</body>
+</html>
